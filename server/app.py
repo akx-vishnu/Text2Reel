@@ -3,6 +3,7 @@ from moviepy.editor import *
 from PIL import Image, ImageDraw, ImageFont
 import numpy as np
 import os
+import sys
 from datetime import datetime
 
 app = Flask(__name__, static_folder='../public', static_url_path='')
@@ -10,6 +11,10 @@ app = Flask(__name__, static_folder='../public', static_url_path='')
 # Temp folder in root directory
 TEMP_DIR = os.path.join(os.path.dirname(__file__), '../temp')
 os.makedirs(TEMP_DIR, exist_ok=True)
+
+@app.route('/shutdown', methods=['POST'])
+def shutdown():
+    os._exit(0)
 
 @app.route('/')
 def index():
@@ -101,5 +106,8 @@ def download(filename):
     return send_file(file_path, as_attachment=True)
 
 if __name__ == '__main__':
+    import webbrowser
+    webbrowser.open("http://127.0.0.1:10000")
     app.run(host='0.0.0.0', port=10000)
+
 
