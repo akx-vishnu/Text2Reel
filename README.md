@@ -1,6 +1,6 @@
-# ✨ Text2Reel (Basic)
+# ✨ Text2Reel
 
-[![tests](https://github.com/akx-vishnu/Text2Reel-Basic/actions/workflows/tests.yml/badge.svg)](https://github.com/akx-vishnu/Text2Reel-Basic/actions/workflows/tests.yml)
+[![tests](https://github.com/akx-vishnu/Text2Reel/actions/workflows/tests.yml/badge.svg)](https://github.com/akx-vishnu/Text2Reel/actions/workflows/tests.yml)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -22,8 +22,8 @@ Turn any text into a **1080×1920 vertical video** for Instagram Reels, YouTube 
 Needs **Python 3.10+**. FFmpeg comes with the `imageio-ffmpeg` package, so there is nothing else to install.
 
 ```bash
-git clone https://github.com/akx-vishnu/Text2Reel-Basic.git
-cd Text2Reel-Basic
+git clone https://github.com/akx-vishnu/Text2Reel.git
+cd Text2Reel
 python -m venv venv
 venv\Scripts\activate          # macOS/Linux: source venv/bin/activate
 pip install -r requirements.txt
