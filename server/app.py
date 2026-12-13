@@ -1,113 +1,133 @@
-from flask import Flask, request, jsonify, send_file
-from moviepy.editor import *
-from PIL import Image, ImageDraw, ImageFont
-import numpy as np
+import io
 import os
+import re
+import secrets
 import sys
-from datetime import datetime
+import threading
+import time
+import webbrowser
 
-app = Flask(__name__, static_folder='../public', static_url_path='')
+from flask import Flask, jsonify, request, send_file, send_from_directory
+from PIL import Image
+from werkzeug.exceptions import HTTPException
 
-# Temp folder in root directory
-TEMP_DIR = os.path.join(os.path.dirname(__file__), '../temp')
-os.makedirs(TEMP_DIR, exist_ok=True)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from render import (DEFAULT_SECONDS, FONT_DIR, MAX_SECONDS, MIN_SECONDS, ReelError,  # noqa: E402
+                    make_image, make_video)
 
-@app.route('/shutdown', methods=['POST'])
-def shutdown():
-    os._exit(0)
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TEMP_DIR = os.path.join(ROOT, "temp")
+KEEP_SECONDS = 30 * 60
+KEEP_FILES = 30
+VIDEO_NAME = re.compile(r"[0-9a-f]{32}\.mp4")
 
-@app.route('/')
+app = Flask(__name__, static_folder=os.path.join(ROOT, "public"), static_url_path="")
+app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
+rendering = threading.Semaphore(1)  # one encode at a time keeps small hosts alive
+
+
+def remove_old_videos():
+    now = time.time()
+    videos = []
+    for name in os.listdir(TEMP_DIR):
+        if VIDEO_NAME.fullmatch(name):
+            path = os.path.join(TEMP_DIR, name)
+            try:
+                videos.append((os.path.getmtime(path), path))
+            except OSError:
+                pass
+    videos.sort(reverse=True)
+    for position, (modified, path) in enumerate(videos):
+        if position >= KEEP_FILES or now - modified > KEEP_SECONDS:
+            try:
+                os.remove(path)
+            except OSError:
+                pass  # still being downloaded
+
+
+def read_request():
+    # Requiring a JSON object also stops other sites from posting plain forms here.
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        raise ReelError("Send the request as a JSON object.")
+    return data
+
+
+@app.after_request
+def security_headers(response):
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; img-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+    )
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
+
+@app.errorhandler(ReelError)
+def bad_input(error):
+    return jsonify(error=str(error)), 400
+
+
+@app.errorhandler(Exception)
+def failure(error):
+    if isinstance(error, HTTPException):
+        return jsonify(error=error.description), error.code
+    app.logger.exception("Request failed")
+    return jsonify(error="Something went wrong on the server."), 500
+
+
+@app.get("/")
 def index():
-    return app.send_static_file('index.html')
+    return app.send_static_file("index.html")
 
-@app.route('/generate-video', methods=['POST'])
+
+@app.get("/fonts/<any('Poppins-Regular.ttf', 'Poppins-SemiBold.ttf'):name>")
+def font(name):
+    return send_from_directory(FONT_DIR, name, max_age=86400)
+
+
+@app.post("/preview")
+def preview():
+    data = read_request()
+    image = make_image(data.get("text", ""), data.get("theme", "dark"), data.get("watermark", ""))
+    output = io.BytesIO()
+    image.resize((360, 640), Image.Resampling.LANCZOS).save(output, "PNG")
+    output.seek(0)
+    return send_file(output, mimetype="image/png")
+
+
+@app.post("/generate-video")
 def generate_video():
-    data = request.json
-    text = data.get('text', '').strip()
-    if not text:
-        return jsonify({'error': 'Empty text input'}), 400
+    data = read_request()
+    seconds = data.get("duration", DEFAULT_SECONDS)
+    if type(seconds) is not int or not MIN_SECONDS <= seconds <= MAX_SECONDS:
+        raise ReelError(f"Length must be {MIN_SECONDS} to {MAX_SECONDS} seconds.")
+    image = make_image(data.get("text", ""), data.get("theme", "dark"), data.get("watermark", ""))
 
-    # Unique filename: output_YYYYMMDD_HHMMSS.mp4
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    video_filename = f"output_{timestamp}.mp4"
-    video_path = os.path.join(TEMP_DIR, video_filename)
-
-    # Video properties
-    width, height = 1080, 1920
-    duration = 18
-    bg_color = (30, 30, 30)  # dark grey
-    text_color = (255, 255, 255)
-
-    # Create image
-    img = Image.new('RGB', (width, height), color=bg_color)
-    draw = ImageDraw.Draw(img)
-
-    # Font setup
+    if not rendering.acquire(blocking=False):
+        return jsonify(error="The server is busy with another video. Try again in a moment."), 429
     try:
-        font_path = os.path.join(os.path.dirname(__file__), 'fonts', 'Poppins-Regular.ttf')
-        font_size = 70
-        font = ImageFont.truetype(font_path, font_size)
-    except:
-        font = ImageFont.load_default()
-
-    # Function for wrapping text using textbbox (modern Pillow)
-    def wrap_text(text, font, max_width):
-        words = text.split()
-        lines, current = [], ""
-
-        for word in words:
-            test_line = f"{current} {word}".strip()
-            bbox = draw.textbbox((0, 0), test_line, font=font)
-            w = bbox[2] - bbox[0]
-            if w <= max_width:
-                current = test_line
-            else:
-                lines.append(current)
-                current = word
-        if current:
-            lines.append(current)
-        return "\n".join(lines)
-
-    # Dynamically adjust font size for long text
-    wrapped_text = wrap_text(text, font, width * 0.9)
-    while True:
-        bbox = draw.multiline_textbbox((0, 0), wrapped_text, font=font, align='center', spacing=10)
-        text_height = bbox[3] - bbox[1]
-        text_width = bbox[2] - bbox[0]
-
-        if (text_height < height * 0.8) and (text_width < width * 0.9):
-            break
-
-        font_size -= 3
-        if font_size < 20:
-            break
-
-        font = ImageFont.truetype(font_path, font_size)
-        wrapped_text = wrap_text(text, font, width * 0.9)
-
-    # Center the text
-    bbox = draw.multiline_textbbox((0, 0), wrapped_text, font=font, align='center', spacing=10)
-    text_x = (width - (bbox[2] - bbox[0])) // 2
-    text_y = (height - (bbox[3] - bbox[1])) // 2
-
-    draw.multiline_text((text_x, text_y), wrapped_text, font=font, fill=text_color, align='center', spacing=10)
-
-    # Convert to video (no audio)
-    clip = ImageClip(np.array(img)).set_duration(duration)
-    clip.write_videofile(video_path, fps=30, codec='libx264', audio=False, preset='medium')
-
-    return jsonify({'videoUrl': '/download/' + video_filename})
-
-@app.route('/download/<filename>')
-def download(filename):
-    file_path = os.path.join(TEMP_DIR, filename)
-    if not os.path.exists(file_path):
-        return jsonify({'error': 'File not found'}), 404
-    return send_file(file_path, as_attachment=True)
-
-if __name__ == '__main__':
-    import webbrowser
-    webbrowser.open("http://127.0.0.1:10000")
-    app.run(host='0.0.0.0', port=10000)
+        os.makedirs(TEMP_DIR, exist_ok=True)
+        remove_old_videos()
+        name = secrets.token_hex(16) + ".mp4"  # unguessable, never collides
+        make_video(image, os.path.join(TEMP_DIR, name), seconds)
+    finally:
+        rendering.release()
+    return jsonify(videoUrl="/download/" + name)
 
 
+@app.get("/download/<name>")
+def download(name):
+    if not VIDEO_NAME.fullmatch(name):
+        return jsonify(error="File not found"), 404
+    return send_from_directory(TEMP_DIR, name, as_attachment="play" not in request.args,
+                               download_name="text2reel.mp4")
+
+
+if __name__ == "__main__":
+    hosted = bool(os.environ.get("RENDER"))
+    host = os.environ.get("HOST") or ("0.0.0.0" if hosted else "127.0.0.1")
+    port = int(os.environ.get("PORT", 10000))
+    if not hosted and "--no-browser" not in sys.argv:
+        threading.Timer(1, webbrowser.open, [f"http://127.0.0.1:{port}"]).start()
+    app.run(host=host, port=port)

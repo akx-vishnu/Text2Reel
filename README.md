@@ -1,57 +1,71 @@
-# Text2Reel (Basic)
+# ✨ Text2Reel (Basic)
 
-**Text2Reel (Basic)** is a simple, lightweight web application built with Python (Flask) and JavaScript that takes custom text as input and generates a short, downloadable 18-second video. The text is automatically wrapped, scaled, and centered against a dark aesthetic background using Pillow and MoviePy.
+[![tests](https://github.com/akx-vishnu/Text2Reel-Basic/actions/workflows/tests.yml/badge.svg)](https://github.com/akx-vishnu/Text2Reel-Basic/actions/workflows/tests.yml)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
+Turn any text into a **1080×1920 vertical video** for Instagram Reels, YouTube Shorts and TikTok, from a simple web page.
+
+![Text2Reel web interface](docs/web.jpg)
 
 ## Features
-- 📝 **Text-to-Video Generation**: Convert any custom text into a short video clip.
-- 📐 **Smart Text Wrapping & Scaling**: Long text is intelligently wrapped and the font size shrinks to fit the video canvas perfectly.
-- 🎬 **High-Quality Output**: Generates a portrait MP4 video (`1080x1920` resolution) running at 30 FPS.
-- ⬇️ **Direct Download**: Instantly download the generated MP4 file without manual navigation.
-- 🚀 **Cloud-Ready**: Includes a `render.yaml` configuration for quick deployment on Render.
 
-## Tech Stack
-- **Backend:** Python, Flask
-- **Video Processing:** [MoviePy](https://zulko.github.io/moviepy/), [Pillow (PIL)](https://pillow.readthedocs.io/)
-- **Frontend:** HTML5, CSS3, Vanilla JavaScript
+- **Live preview** that shows exactly what the video will look like
+- **Five themes:** Dark, Midnight, Sunset, Ocean and Paper
+- **5 to 60 seconds**, 30 FPS MP4 with a silent audio track
+- **Your watermark:** add your handle, or leave it empty
+- **Smart layout:** keeps your line breaks, wraps long words and shrinks text to fit
+- Download button and in-page player
 
-## Prerequisites
-- **Python 3.8+** installed on your system.
-- **FFmpeg**: MoviePy relies on `ffmpeg` under the hood for video creation. It is usually automatically downloaded by MoviePy upon first use, but it's recommended to have it installed system-wide or available in your path.
+## Quick start
 
-## Local Installation
+Needs **Python 3.10+**. FFmpeg comes with the `imageio-ffmpeg` package, so there is nothing else to install.
 
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/yourusername/Text2Reel-Basic.git
-   cd Text2Reel-Basic
-   ```
+```bash
+git clone https://github.com/akx-vishnu/Text2Reel-Basic.git
+cd Text2Reel-Basic
+python -m venv venv
+venv\Scripts\activate          # macOS/Linux: source venv/bin/activate
+pip install -r requirements.txt
+python server/app.py
+```
 
-2. **Set up a virtual environment (Optional but Recommended):**
-   ```bash
-   python -m venv venv
-   source venv/bin/activate  # On Windows use: venv\Scripts\activate
-   ```
+The page opens at `http://127.0.0.1:10000`.
 
-3. **Install dependencies:**
-   ```bash
-   pip install -r requirements.txt
-   ```
+| Variable | Meaning | Default |
+|---|---|---|
+| `PORT` | Port to listen on | `10000` |
+| `HOST` | Address to listen on | `127.0.0.1` (`0.0.0.0` on Render) |
 
-4. **Run the application:**
-   ```bash
-   python server/app.py
-   ```
+## Deploy on Render
 
-5. **Access the Web App:**
-   Open your browser and navigate to:
-   [http://127.0.0.1:10000](http://127.0.0.1:10000)
+Create a **Blueprint** from this repository; `render.yaml` runs the app with Gunicorn.
 
-## Deployment (Render)
+If you already have a Render service that was set up by hand, `python server/app.py` still works as its start command.
 
-The project includes a `render.yaml` file, making it incredibly easy to deploy as a Web Service on [Render](https://render.com).
+## API
 
-Simply connect your GitHub repository to Render and use the Blueprint. It will automatically detect Python, install dependencies from `requirements.txt`, and start the Gunicorn/Flask server via the `python server/app.py` start command on Port 10000.
+`POST /generate-video` with JSON:
+
+```json
+{ "text": "Stay curious.", "theme": "sunset", "duration": 18, "watermark": "@yourname" }
+```
+
+It returns `{ "videoUrl": "/download/<id>.mp4" }`. Videos are removed after 30 minutes.
+
+## Limits
+
+- 1,000 characters of text
+- One video is encoded at a time; other requests get a "busy" reply
+- There are no accounts or per-user rate limits. Add them before relying on a public deployment
+- The Poppins font covers Latin and Devanagari. Emoji are removed, and other scripts need another font
+
+## Tests
+
+```bash
+python -m unittest discover tests
+```
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+[MIT](LICENSE). The bundled Poppins font is licensed separately under the [SIL Open Font License](https://openfontlicense.org).
