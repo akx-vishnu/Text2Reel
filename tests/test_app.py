@@ -83,6 +83,9 @@ class AppTests(unittest.TestCase):
             with self.client.options("/generate-video", headers={"Origin": origin}) as response:
                 self.assertEqual("Access-Control-Allow-Origin" in response.headers, allowed)
 
+    def test_fonts_are_served(self):
+        self.assertEqual(self.status("/fonts/Poppins-Regular.ttf"), 200)
+
     def test_page_has_security_headers(self):
         with self.client.get("/") as response:
             self.assertIn("default-src 'self'", response.headers["Content-Security-Policy"])

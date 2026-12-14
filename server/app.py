@@ -13,7 +13,7 @@ from werkzeug.exceptions import HTTPException
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from limits import RateLimiter  # noqa: E402
-from render import (DEFAULT_SECONDS, FONT_DIR, MAX_SECONDS, MIN_SECONDS, ReelError,  # noqa: E402
+from render import (DEFAULT_SECONDS, MAX_SECONDS, MIN_SECONDS, ReelError,  # noqa: E402
                     make_image, make_video)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -116,11 +116,6 @@ def health():
     response = jsonify(ok=True)
     response.headers["Cache-Control"] = "no-store"
     return response
-
-
-@app.get("/fonts/<any('Poppins-Regular.ttf', 'Poppins-SemiBold.ttf'):name>")
-def font(name):
-    return send_from_directory(FONT_DIR, name, max_age=86400)
 
 
 @app.post("/preview")

@@ -47,7 +47,7 @@ If you already have a Render service that was set up by hand, `python server/app
 
 ## Front end on Vercel
 
-The public page is [text2reels.vercel.app](https://text2reels.vercel.app). It shows a loading screen while the free Render server wakes up, then calls it directly. `vercel.json` holds the build and security headers. If you fork this, change the server address in `public/script.js` and `vercel.json`, and set `ALLOWED_ORIGINS` on Render to your page's address.
+The public page is [text2reels.vercel.app](https://text2reels.vercel.app). It shows a loading screen while the free Render server wakes up, then calls it directly. The Vercel project uses `public` as its root directory, and `public/vercel.json` holds the security headers. If you fork this, change the server address in `public/script.js` and `public/vercel.json`, and set `ALLOWED_ORIGINS` on Render to your page's address.
 
 ## API
 

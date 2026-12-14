@@ -12,7 +12,7 @@ FPS = 30
 MAX_TEXT = 1000
 MAX_WATERMARK = 60
 MIN_SECONDS, MAX_SECONDS, DEFAULT_SECONDS = 5, 60, 18
-FONT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts")
+FONT_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "public", "fonts")
 
 # name: (top colour, bottom colour, text colour)
 THEMES = {
