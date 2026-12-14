@@ -3,8 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Turn any text into a vertical video for Reels, Shorts and TikTok.">
-  <title>Text2Reel</title>
+  <title>Text2Reel: turn text into vertical videos</title>
+  <meta name="description" content="Turn any text into a vertical video for Instagram Reels, YouTube Shorts and TikTok. Your colours, fonts and watermark.">
+  <meta name="theme-color" content="#0b0a14">
+  <link rel="canonical" href="https://text2reels.vercel.app/">
+  <link rel="icon" href="favicon.ico" sizes="48x48">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Text2Reel">
+  <meta property="og:title" content="Text2Reel: turn text into vertical videos">
+  <meta property="og:description" content="Make Reels, Shorts and TikTok videos from any text. Your colours, fonts and watermark.">
+  <meta property="og:url" content="https://text2reels.vercel.app/">
+  <meta property="og:image" content="https://text2reels.vercel.app/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Text2Reel: turn any text into a vertical video">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -17,57 +33,103 @@
     <button id="retry" type="button" hidden>Try again</button>
   </div>
   <header>
-    <h1>✨ <span>Text2Reel</span></h1>
-    <p>Turn any text into a vertical video for Reels, Shorts and TikTok.</p>
+    <div>
+      <h1><img src="favicon.svg" alt="" width="36" height="36"> <span>Text2Reel</span></h1>
+      <p>Turn any text into a vertical video for Reels, Shorts and TikTok.</p>
+    </div>
+    <button type="button" id="reset" class="ghost">Reset settings</button>
   </header>
 
   <main>
-    <form id="form" class="card">
-      <section>
+    <form id="form">
+      <section class="card">
         <div class="head">
           <label class="title" for="text">1 · Your text</label>
           <small id="count">0 / 1000</small>
         </div>
-        <textarea id="text" rows="8" maxlength="1000" required placeholder="Paste a quote, a tip or a short story..."></textarea>
+        <textarea id="text" rows="6" maxlength="1000" required placeholder="Paste a quote, a tip or a short story..."></textarea>
+        <label class="field" for="subtext">Subtext <small>(optional: author, source or tagline)</small></label>
+        <input id="subtext" type="text" maxlength="200" placeholder="— Someone wise">
+        <div class="checks">
+          <label><input type="checkbox" id="capitalize"> Capitalise Each Word</label>
+          <label><input type="checkbox" id="batch"> Make several at once</label>
+        </div>
+        <p id="batchHelp" class="help" hidden>Put a line with only <code>---</code> between reels (up to 5). Start a line with <code>sub:</code> to give that reel its own subtext.</p>
       </section>
 
-      <section>
-        <fieldset class="chips">
-          <legend class="title">2 · Theme</legend>
-          <label><input type="radio" name="theme" value="dark" checked><span><i class="dot dark"></i>Dark</span></label>
-          <label><input type="radio" name="theme" value="midnight"><span><i class="dot midnight"></i>Midnight</span></label>
-          <label><input type="radio" name="theme" value="sunset"><span><i class="dot sunset"></i>Sunset</span></label>
-          <label><input type="radio" name="theme" value="ocean"><span><i class="dot ocean"></i>Ocean</span></label>
-          <label><input type="radio" name="theme" value="paper"><span><i class="dot paper"></i>Paper</span></label>
-        </fieldset>
-      </section>
-
-      <section>
+      <section class="card">
         <div class="head">
-          <label class="title" for="duration">3 · Length</label>
+          <span class="title">2 · Colours</span>
+          <button type="button" id="surprise" class="ghost small">🎲 Surprise me</button>
+        </div>
+        <div id="presets" class="presets" role="group" aria-label="Colour presets"></div>
+        <div class="pickers">
+          <label>Background<input type="color" id="background" value="#ff5e62"></label>
+          <label>Fade to<input type="color" id="background2" value="#7b4397"></label>
+          <label>Text<input type="color" id="color" value="#ffffff"></label>
+        </div>
+        <fieldset class="chips" id="direction">
+          <legend>Fade direction</legend>
+          <label><input type="radio" name="direction" value="vertical" checked><span>↓ Down</span></label>
+          <label><input type="radio" name="direction" value="diagonal"><span>↘ Diagonal</span></label>
+          <label><input type="radio" name="direction" value="horizontal"><span>→ Across</span></label>
+        </fieldset>
+        <p id="contrast" class="warn" hidden>⚠ The text may be hard to read on this background.</p>
+      </section>
+
+      <section class="card">
+        <span class="title">3 · Type</span>
+        <label class="field" for="font">Font</label>
+        <select id="font">
+          <option value="poppins">Poppins</option>
+          <option value="poppins-semibold">Poppins SemiBold</option>
+          <option value="montserrat">Montserrat</option>
+          <option value="montserrat-bold">Montserrat Bold</option>
+          <option value="montserrat-extrabold">Montserrat ExtraBold</option>
+        </select>
+        <div class="row">
+          <fieldset class="chips">
+            <legend>Alignment</legend>
+            <label><input type="radio" name="align" value="center" checked><span>Centre</span></label>
+            <label><input type="radio" name="align" value="left"><span>Left</span></label>
+          </fieldset>
+          <fieldset class="chips">
+            <legend>Text size</legend>
+            <label><input type="radio" name="size" value="small"><span>Small</span></label>
+            <label><input type="radio" name="size" value="medium" checked><span>Medium</span></label>
+            <label><input type="radio" name="size" value="large"><span>Large</span></label>
+          </fieldset>
+        </div>
+      </section>
+
+      <section class="card">
+        <span class="title">4 · Video</span>
+        <div class="head">
+          <label class="field" for="duration">Length</label>
           <small id="seconds">18 seconds</small>
         </div>
         <input id="duration" type="range" min="5" max="60" value="18">
-      </section>
-
-      <section>
-        <label class="title" for="watermark">4 · Watermark / your handle</label>
+        <label class="field" for="watermark">Watermark / your handle</label>
         <input id="watermark" type="text" maxlength="60" placeholder="@yourname (optional)">
+        <div class="checks">
+          <label><input type="checkbox" id="autoDownload" checked> Download automatically</label>
+        </div>
       </section>
 
-      <button id="go">Create video</button>
+      <div class="actions">
+        <button id="go" class="primary">Create video</button>
+        <small>or press Ctrl + Enter · your settings are remembered in this browser</small>
+      </div>
       <div id="progress" class="track" role="progressbar" aria-label="Creating video" hidden><i></i></div>
       <p id="status" role="status"></p>
-
-      <div id="result" hidden>
-        <video id="player" controls playsinline></video>
-        <a id="download" class="download" download>⬇ Download MP4</a>
-      </div>
+      <div id="results"></div>
     </form>
 
     <aside aria-label="Preview">
-      <h2 class="title">Preview</h2>
+      <h2 class="title">Live preview</h2>
       <div class="phone"><img id="preview" alt="Preview of your video"></div>
+      <p id="previewNote" class="warn" hidden></p>
+      <button type="button" id="saveImage" class="ghost">🖼 Save as image</button>
     </aside>
   </main>
 

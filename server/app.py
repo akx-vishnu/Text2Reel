@@ -69,6 +69,14 @@ def remove_old_videos():
                 pass  # still being downloaded
 
 
+STYLE_FIELDS = ("theme", "watermark", "subtext", "background", "background2", "color", "direction",
+                "font", "align", "size", "capitalize")
+
+
+def image_from(data):
+    return make_image(data.get("text", ""), **{key: data[key] for key in STYLE_FIELDS if key in data})
+
+
 def read_request():
     # Requiring a JSON object also stops other sites from posting plain forms here.
     data = request.get_json(silent=True)
@@ -88,6 +96,7 @@ def security_headers(response):
     if origin in ALLOWED_ORIGINS:
         response.headers["Access-Control-Allow-Origin"] = origin
         response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+        response.headers["Access-Control-Expose-Headers"] = "Retry-After"
         response.headers["Access-Control-Max-Age"] = "86400"
     response.headers.add("Vary", "Origin")
     return response
@@ -121,9 +130,11 @@ def health():
 @app.post("/preview")
 def preview():
     data = read_request()
-    image = make_image(data.get("text", ""), data.get("theme", "dark"), data.get("watermark", ""))
+    image = image_from(data)
+    if data.get("full") is not True:
+        image = image.resize((360, 640), Image.Resampling.LANCZOS)
     output = io.BytesIO()
-    image.resize((360, 640), Image.Resampling.LANCZOS).save(output, "PNG")
+    image.save(output, "PNG")
     output.seek(0)
     return send_file(output, mimetype="image/png")
 
@@ -134,7 +145,7 @@ def generate_video():
     seconds = data.get("duration", DEFAULT_SECONDS)
     if type(seconds) is not int or not MIN_SECONDS <= seconds <= MAX_SECONDS:
         raise ReelError(f"Length must be {MIN_SECONDS} to {MAX_SECONDS} seconds.")
-    image = make_image(data.get("text", ""), data.get("theme", "dark"), data.get("watermark", ""))
+    image = image_from(data)
 
     if not rendering.acquire(timeout=20):
         return jsonify(error="The server is busy with another video. Try again in a moment."), 429

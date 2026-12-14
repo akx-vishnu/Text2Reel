@@ -10,6 +10,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "server"))
 import app as server  # noqa: E402
+import render  # noqa: E402
 from limits import RateLimiter  # noqa: E402
 
 
@@ -82,6 +83,33 @@ class AppTests(unittest.TestCase):
         for origin, allowed in (('https://text2reels.vercel.app', True), ("https://evil.example", False)):
             with self.client.options("/generate-video", headers={"Origin": origin}) as response:
                 self.assertEqual("Access-Control-Allow-Origin" in response.headers, allowed)
+
+    def test_style_options(self):
+        body = {"text": "it's a NASA day", "subtext": "by me", "capitalize": True, "background": "#112233",
+                "background2": "#445566", "color": "#ffffff", "direction": "diagonal", "align": "left", "size": "large"}
+        for font in render.FONTS:
+            with self.client.post("/preview", json={**body, "font": font}) as response:
+                self.assertEqual(response.status_code, 200, response.data[:100])
+        with self.client.post("/preview", json={**body, "full": True}) as response:
+            self.assertEqual(Image.open(io.BytesIO(response.data)).size, (1080, 1920))
+
+    def test_bad_style_options(self):
+        for extra in ({"color": "red"}, {"background": "#12345"}, {"font": "../x"}, {"align": []},
+                      {"size": "huge"}, {"direction": 1}, {"subtext": "x" * 201}, {"subtext": 5}):
+            server.limits["preview"].hits.clear()
+            self.assertEqual(self.status("/preview", method="POST", json={"text": "a", **extra}), 400, extra)
+
+    def test_capitalise_keeps_contractions_and_acronyms(self):
+        self.assertEqual(render.capitalize_words("don't stop NASA's 2nd (big) idea"),
+                         "Don't Stop NASA's 2nd (Big) Idea")
+
+    def test_custom_colour_is_used(self):
+        image = server.make_image("a", background="#ff0000", color="#00ff00")
+        self.assertEqual(image.getpixel((5, 5)), (255, 0, 0))
+
+    def test_link_preview_assets(self):
+        for path in ("/og.png", "/favicon.svg", "/favicon.ico", "/apple-touch-icon.png", "/site.webmanifest"):
+            self.assertEqual(self.status(path), 200, path)
 
     def test_fonts_are_served(self):
         self.assertEqual(self.status("/fonts/Poppins-Regular.ttf"), 200)

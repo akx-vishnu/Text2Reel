@@ -22,21 +22,41 @@
 
 ## 🎯 Features
 
-- **Live preview** that shows exactly what the video will look like
-- **Five themes:** Dark, Midnight, Sunset, Ocean and Paper
-- **5 to 60 seconds**, 30 FPS MP4 with a silent audio track
-- **Your watermark:** add your handle, or leave it empty
-- **Smart layout:** keeps your line breaks, wraps long words and shrinks text to fit
-- **Fast:** only one second is encoded and then repeated, so long videos cost little extra
-- **Friendly wake-up screen** while the free server starts
-- Download button and in-page player
+**Design**
+- Nine colour presets, your own background, fade and text colours, three fade directions and a **Surprise me** button
+- A warning when the text would be hard to read
+- Five fonts (Poppins and Montserrat), centre or left alignment, three text sizes
+- Optional **subtext** for an author, source or tagline
+- **Capitalise Each Word** option
+- Your **watermark** or handle
+
+**Video**
+- 5 to 60 seconds, 1080×1920, 30 FPS MP4 with a silent audio track
+- **Batch mode:** up to five reels in one go
+- Keeps your line breaks, wraps long words and shrinks text to fit
+
+**Comfort**
+- Live preview that matches the video
+- Download, **Share** to other apps on phones, or save the frame as a PNG
+- Your text and settings are **remembered in your browser**
+- Ctrl/⌘ + Enter to create
+- A friendly wake-up screen while the free server starts
 
 ## 🪄 How to use
 
 1. Open **[text2reels.vercel.app](https://text2reels.vercel.app)**. If the server is asleep, give it about a minute.
-2. Paste your text.
-3. Pick a theme and a length, and add your handle if you like.
-4. Click **Create video**, then download the MP4.
+2. Paste your text and, if you like, a subtext.
+3. Pick colours, a font, a length and add your handle.
+4. Click **Create video**, then download or share the MP4.
+
+**Several at once:** tick *Make several at once*, put a line with only `---` between reels, and start a line with `sub:` to give that reel its own subtext.
+
+```text
+Small steps every day beat one giant leap.
+sub: monday note
+---
+Done is better than perfect.
+```
 
 ## 💻 Run it locally
 
@@ -64,14 +84,14 @@ The page opens at `http://127.0.0.1:10000`.
 ```mermaid
 flowchart LR
     B[Browser] -->|page| V[Vercel<br>static front end]
-    B -->|text, theme, length| R[Render<br>Flask + Gunicorn]
+    B -->|text, style, length| R[Render<br>Flask + Gunicorn]
     R --> P[Pillow draws<br>the frame]
     P --> F[FFmpeg builds<br>the MP4]
     F -->|download link| B
 ```
 
 ```text
-public/        Web page, fonts and Vercel headers
+public/        Web page, fonts, icons and Vercel headers
 server/        app.py (routes), render.py (image and video), limits.py (rate limits)
 tests/         Automated tests
 render.yaml    Render Blueprint
@@ -97,24 +117,38 @@ Server: `https://text2reels.onrender.com`
 | Request | Body | Returns |
 |---|---|---|
 | `GET /health` | | `{ "ok": true }` |
-| `POST /preview` | `text`, `theme`, `watermark` | PNG, 360×640 |
-| `POST /generate-video` | `text`, `theme`, `watermark`, `duration` | `{ "videoUrl": "/download/<id>.mp4" }` |
+| `POST /preview` | style fields, `full` (true for 1080×1920) | PNG, 360×640 by default |
+| `POST /generate-video` | style fields, `duration` | `{ "videoUrl": "/download/<id>.mp4" }` |
+
+| Style field | Values | Default |
+|---|---|---|
+| `text` (required) | up to 1,000 characters | |
+| `subtext` | up to 200 characters | |
+| `watermark` | up to 60 characters | |
+| `theme` | `dark`, `midnight`, `sunset`, `ocean`, `paper`, `violet` | `dark` |
+| `background`, `background2`, `color` | `#rrggbb`, overrides the theme | theme colours |
+| `direction` | `vertical`, `diagonal`, `horizontal` | `vertical` |
+| `font` | `poppins`, `poppins-semibold`, `montserrat`, `montserrat-bold`, `montserrat-extrabold` | `poppins` |
+| `align` | `center`, `left` | `center` |
+| `size` | `small`, `medium`, `large` | `medium` |
+| `capitalize` | `true`, `false` | `false` |
 
 ```bash
 curl -X POST https://text2reels.onrender.com/generate-video \
   -H "Content-Type: application/json" \
-  -d '{"text":"Stay curious.","theme":"sunset","duration":18,"watermark":"@yourname"}'
+  -d '{"text":"Stay curious.","subtext":"a reminder","background":"#8569e4","font":"montserrat-bold","duration":11}'
 ```
 
-Themes are `dark`, `midnight`, `sunset`, `ocean` and `paper`. Videos are removed after about 30 minutes.
+Videos are removed after about 30 minutes.
 
 ## 📏 Limits
 
-- 1,000 characters of text
+- 1,000 characters of text and 200 of subtext
 - Per visitor: 5 videos a minute and 30 an hour
 - One video is encoded at a time
-- No accounts or database
-- The Poppins font covers Latin and Devanagari. Emoji are removed, and other scripts need another font
+- No accounts or database; settings stay in your own browser
+- Latin and Devanagari text are supported (Devanagari uses Poppins). Emoji are removed, and other scripts need another font
+- Videos have no music: add it in Instagram, TikTok or YouTube when you post
 - The free server sleeps when unused, so the first visit can be slow
 
 ## ✅ Tests
@@ -129,7 +163,7 @@ Issues and pull requests are welcome.
 
 ## 📜 License
 
-[MIT](LICENSE). The bundled Poppins font is licensed separately under the [SIL Open Font License](https://openfontlicense.org).
+[MIT](LICENSE). The bundled Poppins and Montserrat fonts are licensed separately under the [SIL Open Font License](https://openfontlicense.org).
 
 ## 👤 Author
 
