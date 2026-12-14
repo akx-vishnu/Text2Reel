@@ -101,6 +101,7 @@ footer { text-align: center; color: var(--dim); padding: 32px 20px 28px; }
   background: radial-gradient(600px 400px at 30% 20%, #8b5cf640, transparent),
               radial-gradient(600px 400px at 70% 80%, #ff4d6d38, transparent), var(--bg);
 }
+.loader-credit { margin-top: 24px; color: var(--dim); }
 #loader.done { opacity: 0; visibility: hidden; }
 #loader h2 { font-size: 28px; }
 #loader h2 span { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
