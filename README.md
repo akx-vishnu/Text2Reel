@@ -10,7 +10,6 @@
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Flask](https://img.shields.io/badge/Flask-3-black?logo=flask)
 ![FFmpeg](https://img.shields.io/badge/FFmpeg-bundled-green?logo=ffmpeg)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 ![Text2Reel web interface](docs/web.jpg)
 
@@ -161,9 +160,9 @@ python -m unittest discover tests
 
 Issues and pull requests are welcome.
 
-## 📜 License
+## 📜 Fonts
 
-[MIT](LICENSE). The bundled Poppins and Montserrat fonts are licensed separately under the [SIL Open Font License](https://openfontlicense.org).
+The bundled Poppins and Montserrat fonts are licensed under the [SIL Open Font License](https://openfontlicense.org).
 
 ## 👤 Author
 
