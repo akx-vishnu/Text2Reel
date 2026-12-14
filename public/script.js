@@ -1,5 +1,5 @@
 // On Vercel the page is served separately from the video server.
-const API = location.hostname.endsWith('.vercel.app') ? 'https://text2reel.onrender.com' : '';
+const API = location.hostname.endsWith('.vercel.app') ? 'https://text2reels.onrender.com' : '';
 const el = id => document.getElementById(id);
 const form = el('form');
 let previewTimer;

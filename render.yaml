@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: text2reel
+    name: text2reels
     runtime: python
     region: singapore
     plan: free
