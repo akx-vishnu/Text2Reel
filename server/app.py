@@ -12,6 +12,7 @@ from PIL import Image
 from werkzeug.exceptions import HTTPException
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from limits import RateLimiter  # noqa: E402
 from render import (DEFAULT_SECONDS, FONT_DIR, MAX_SECONDS, MIN_SECONDS, ReelError,  # noqa: E402
                     make_image, make_video)
 
@@ -24,6 +25,29 @@ VIDEO_NAME = re.compile(r"[0-9a-f]{32}\.mp4")
 app = Flask(__name__, static_folder=os.path.join(ROOT, "public"), static_url_path="")
 app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
 rendering = threading.Semaphore(1)  # one encode at a time keeps small hosts alive
+# A separate front end (the Vercel loading page) may call this server.
+ALLOWED_ORIGINS = set(os.environ.get("ALLOWED_ORIGINS", "https://text2reels.vercel.app").split(","))
+limits = {
+    "preview": RateLimiter([(90, 60), (900, 3600)]),
+    "generate_video": RateLimiter([(5, 60), (30, 3600)]),
+}
+
+
+def visitor():
+    # On Render every request arrives through Cloudflare, which sets this header itself.
+    if os.environ.get("RENDER"):
+        return request.headers.get("CF-Connecting-IP") or request.remote_addr or "?"
+    return request.remote_addr or "?"
+
+
+@app.before_request
+def limit_requests():
+    limiter = limits.get(request.endpoint) if request.method == "POST" else None
+    wait = limiter.retry_after(visitor()) if limiter else 0
+    if wait:
+        response = jsonify(error=f"Too many requests. Try again in {wait} seconds.")
+        response.headers["Retry-After"] = str(wait)
+        return response, 429
 
 
 def remove_old_videos():
@@ -60,6 +84,12 @@ def security_headers(response):
     )
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "no-referrer"
+    origin = request.headers.get("Origin")
+    if origin in ALLOWED_ORIGINS:
+        response.headers["Access-Control-Allow-Origin"] = origin
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+        response.headers["Access-Control-Max-Age"] = "86400"
+    response.headers.add("Vary", "Origin")
     return response
 
 
@@ -79,6 +109,13 @@ def failure(error):
 @app.get("/")
 def index():
     return app.send_static_file("index.html")
+
+
+@app.get("/health")
+def health():
+    response = jsonify(ok=True)
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @app.get("/fonts/<any('Poppins-Regular.ttf', 'Poppins-SemiBold.ttf'):name>")
@@ -104,7 +141,7 @@ def generate_video():
         raise ReelError(f"Length must be {MIN_SECONDS} to {MAX_SECONDS} seconds.")
     image = make_image(data.get("text", ""), data.get("theme", "dark"), data.get("watermark", ""))
 
-    if not rendering.acquire(blocking=False):
+    if not rendering.acquire(timeout=20):
         return jsonify(error="The server is busy with another video. Try again in a moment."), 429
     try:
         os.makedirs(TEMP_DIR, exist_ok=True)

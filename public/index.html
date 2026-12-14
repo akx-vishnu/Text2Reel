@@ -8,6 +8,14 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <div id="loader" role="status" aria-live="polite">
+    <div class="reel" aria-hidden="true"><i></i><i></i><i></i></div>
+    <h2>✨ <span>Text2Reel</span></h2>
+    <p id="loaderText">Connecting...</p>
+    <div class="loaderTrack" aria-hidden="true"><i id="loaderFill"></i></div>
+    <small id="loaderHint" hidden>The free server naps when nobody is around. Waking it takes about a minute.</small>
+    <button id="retry" type="button" hidden>Try again</button>
+  </div>
   <header>
     <h1>✨ <span>Text2Reel</span></h1>
     <p>Turn any text into a vertical video for Reels, Shorts and TikTok.</p>

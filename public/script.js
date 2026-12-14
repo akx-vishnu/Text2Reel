@@ -1,3 +1,5 @@
+// On Vercel the page is served separately from the video server.
+const API = location.hostname.endsWith('.vercel.app') ? 'https://text2reel.onrender.com' : '';
 const el = id => document.getElementById(id);
 const form = el('form');
 let previewTimer;
@@ -15,7 +17,7 @@ function settings() {
 }
 
 function post(url, body, signal) {
-  return fetch(url, {
+  return fetch(API + url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -67,8 +69,8 @@ form.addEventListener('submit', async event => {
     const response = await post('/generate-video', settings());
     const result = await response.json();
     if (!response.ok) throw new Error(result.error);
-    el('player').src = result.videoUrl + '?play=1';
-    el('download').href = result.videoUrl;
+    el('player').src = API + result.videoUrl + '?play=1';
+    el('download').href = API + result.videoUrl;
     el('result').hidden = false;
     say('Your video is ready. It is removed from the server after 30 minutes.', 'good');
     el('download').click();
@@ -81,4 +83,49 @@ form.addEventListener('submit', async event => {
   }
 });
 
-updatePreview();
+const MESSAGES = ['Waking up the server...', 'Warming up the video engine...', 'Loading fonts and themes...', 'Almost there...'];
+
+async function serverIsUp() {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetch(API + '/health', { cache: 'no-store', signal: controller.signal });
+    return (await response.json()).ok === true;
+  } catch (error) {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function wakeServer() {
+  const started = Date.now();
+  el('retry').hidden = true;
+  const ticker = setInterval(() => {
+    const seconds = (Date.now() - started) / 1000;
+    if (seconds < 2) return;
+    el('loaderHint').hidden = false;
+    el('loaderText').textContent = MESSAGES[Math.min(MESSAGES.length - 1, Math.floor(seconds / 15))];
+    // Approaches the end without claiming to be finished.
+    el('loaderFill').style.width = `${95 * (1 - Math.exp(-seconds / 30))}%`;
+  }, 250);
+
+  let up = false;
+  while (!up && Date.now() - started < 180000) {
+    up = await serverIsUp();
+    if (!up) await new Promise(resolve => setTimeout(resolve, 2500));
+  }
+  clearInterval(ticker);
+
+  if (up) {
+    el('loaderFill').style.width = '100%';
+    el('loader').classList.add('done');
+    updatePreview();
+  } else {
+    el('loaderText').textContent = 'The server did not answer.';
+    el('retry').hidden = false;
+  }
+}
+
+el('retry').addEventListener('click', wakeServer);
+wakeServer();

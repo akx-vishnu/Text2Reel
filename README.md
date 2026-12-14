@@ -6,6 +6,8 @@
 
 Turn any text into a **1080×1920 vertical video** for Instagram Reels, YouTube Shorts and TikTok, from a simple web page.
 
+**▶ Try it: [text2reels.vercel.app](https://text2reels.vercel.app)**
+
 ![Text2Reel web interface](docs/web.jpg)
 
 ## Features
@@ -43,6 +45,10 @@ Create a **Blueprint** from this repository; `render.yaml` runs the app with Gun
 
 If you already have a Render service that was set up by hand, `python server/app.py` still works as its start command.
 
+## Front end on Vercel
+
+The public page is [text2reels.vercel.app](https://text2reels.vercel.app). It shows a loading screen while the free Render server wakes up, then calls it directly. `vercel.json` holds the build and security headers. If you fork this, change the server address in `public/script.js` and `vercel.json`, and set `ALLOWED_ORIGINS` on Render to your page's address.
+
 ## API
 
 `POST /generate-video` with JSON:
@@ -57,7 +63,7 @@ It returns `{ "videoUrl": "/download/<id>.mp4" }`. Videos are removed after 30 m
 
 - 1,000 characters of text
 - One video is encoded at a time; other requests get a "busy" reply
-- There are no accounts or per-user rate limits. Add them before relying on a public deployment
+- Per visitor: 5 videos a minute and 30 an hour. There are no accounts
 - The Poppins font covers Latin and Devanagari. Emoji are removed, and other scripts need another font
 
 ## Tests

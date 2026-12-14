@@ -78,3 +78,23 @@ footer { text-align: center; color: var(--dim); padding: 32px 20px 28px; }
   aside { position: static; width: 100%; max-width: 240px; margin: 0 auto; }
 }
 @media (prefers-reduced-motion: reduce) { .track i { animation: none; width: 100%; } }
+
+#loader {
+  position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px; padding: 24px; text-align: center; transition: opacity .5s, visibility .5s;
+  background: radial-gradient(600px 400px at 30% 20%, #8b5cf640, transparent),
+              radial-gradient(600px 400px at 70% 80%, #ff4d6d38, transparent), var(--bg);
+}
+#loader.done { opacity: 0; visibility: hidden; }
+#loader h2 { font-size: 28px; }
+#loader h2 span { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#loader small { max-width: 320px; }
+#loader button { width: auto; margin: 0; padding: 10px 28px; }
+.reel { position: relative; width: 90px; height: 160px; margin-bottom: 8px; border: 4px solid #262236; border-radius: 18px; overflow: hidden; }
+.reel i { position: absolute; inset: 0; background: var(--grad); animation: flip 3s ease-in-out infinite; }
+.reel i:nth-child(2) { background: linear-gradient(#005c97, #041e42); animation-delay: 1s; }
+.reel i:nth-child(3) { background: linear-gradient(#ff5e62, #7b4397); animation-delay: 2s; }
+@keyframes flip { 0% { transform: translateY(100%); } 15%, 40% { transform: translateY(0); } 55%, 100% { transform: translateY(-100%); } }
+.loaderTrack { width: min(280px, 80vw); height: 6px; border-radius: 99px; background: var(--field); overflow: hidden; }
+.loaderTrack i { display: block; width: 4%; height: 100%; background: var(--grad); transition: width .25s linear; }
+@media (prefers-reduced-motion: reduce) { #loader, .loaderTrack i { transition: none; } .reel i { animation: none; } }

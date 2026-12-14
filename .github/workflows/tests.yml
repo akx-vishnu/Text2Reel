@@ -16,5 +16,5 @@ jobs:
         env:
           PORT: "10000"
         run: |
-          gunicorn --chdir server --workers 1 --threads 4 --timeout 120 --bind 0.0.0.0:$PORT app:app --daemon
+          gunicorn --chdir server --workers 1 --threads 8 --timeout 120 --bind 0.0.0.0:$PORT app:app --daemon
           curl --fail --retry 10 --retry-delay 1 --retry-connrefused http://127.0.0.1:$PORT/ > /dev/null

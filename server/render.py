@@ -108,17 +108,25 @@ def make_image(text, theme="dark", watermark=""):
     return image
 
 
+def _ffmpeg(*args):
+    command = [imageio_ffmpeg.get_ffmpeg_exe(), "-hide_banner", "-loglevel", "error", "-nostdin", *args]
+    subprocess.run(command, check=True, capture_output=True, timeout=100)
+
+
 def make_video(image, path, seconds):
-    """Encodes a still image as an MP4 with a silent audio track."""
+    """Encodes a still image as an MP4 with a silent audio track.
+
+    Only one second of video is encoded; it is then repeated by copying, so long
+    videos cost almost nothing extra on a small server.
+    """
     with tempfile.TemporaryDirectory() as folder:
         frame = os.path.join(folder, "frame.png")
+        second = os.path.join(folder, "second.mp4")
         image.save(frame)
-        command = [
-            imageio_ffmpeg.get_ffmpeg_exe(), "-hide_banner", "-loglevel", "error", "-nostdin",
-            "-loop", "1", "-framerate", str(FPS), "-i", frame,
-            "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo",
-            "-t", str(seconds),
-            "-c:v", "libx264", "-preset", "veryfast", "-tune", "stillimage", "-pix_fmt", "yuv420p",
-            "-threads", "2", "-c:a", "aac", "-b:a", "64k", "-movflags", "+faststart", "-y", path,
-        ]
-        subprocess.run(command, check=True, capture_output=True, timeout=100)
+        _ffmpeg("-loop", "1", "-framerate", str(FPS), "-i", frame, "-frames:v", str(FPS),
+                "-c:v", "libx264", "-preset", "veryfast", "-tune", "stillimage", "-pix_fmt", "yuv420p",
+                "-bf", "0", "-g", str(FPS), "-threads", "1", second)
+        _ffmpeg("-stream_loop", str(seconds - 1), "-i", second,
+                "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo",
+                "-map", "0:v", "-map", "1:a", "-t", str(seconds),
+                "-c:v", "copy", "-c:a", "aac", "-b:a", "64k", "-movflags", "+faststart", "-y", path)
